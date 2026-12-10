@@ -18,4 +18,8 @@
 	<InternalsVisibleTo Include="ArchitectureTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Database\Configurations\CategoryAndProductConfiguration.cs" />
+  </ItemGroup>
+
 </Project>

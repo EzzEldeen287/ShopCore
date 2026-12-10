@@ -1,4 +1,5 @@
 using Application.Abstractions.Data;
+using Domain.Entities;
 using Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,4 +16,19 @@ public sealed class TestDbContext(DbContextOptions<TestDbContext> options)
 
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
+    public DbSet<Admin> Admins => Set<Admin>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<Seller> Sellers => Set<Seller>();
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<Cart> Carts => Set<Cart>();
+
+    public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<OrderItems> OrderItems => Set<OrderItems>();
 }

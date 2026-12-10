@@ -1,12 +1,14 @@
-﻿namespace SharedKernel;
+﻿using SharedKernel.Enums;
+
+namespace SharedKernel;
 
 public record Error
 {
-    public static readonly Error None = new(string.Empty, string.Empty, ErrorType.Failure);
+    public static readonly Error None = new(string.Empty, string.Empty, ErrorType.None);
     public static readonly Error NullValue = new(
         "General.Null",
         "Null value was provided",
-        ErrorType.Failure);
+        ErrorType.None);
 
     public Error(string code, string description, ErrorType type)
     {
@@ -22,7 +24,7 @@ public record Error
     public ErrorType Type { get; }
 
     public static Error Failure(string code, string description) =>
-        new(code, description, ErrorType.Failure);
+        new(code, description, ErrorType.None);
 
     public static Error NotFound(string code, string description) =>
         new(code, description, ErrorType.NotFound);

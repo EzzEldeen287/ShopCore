@@ -1,5 +1,7 @@
 ﻿using Application.Abstractions.Data;
+using Domain.Entities;
 using Domain.Users;
+using Infrastructure.Database.Configurations;
 using Infrastructure.DomainEvents;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel;
@@ -11,57 +13,61 @@ public sealed class ApplicationDbContext(
     IDomainEventsDispatcher domainEventsDispatcher)
     : DbContext(options), IApplicationDbContext
 {
-    public DbSet<User> Users { get; set; }
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Admin> Admins => Set<Admin>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Seller> Sellers => Set<Seller>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
-    public DbSet<RefreshToken> RefreshTokens { get; set; }
-
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItems> OrderItems => Set<OrderItems>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
-
+        //modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
+        modelBuilder.ApplyConfiguration(new AdminConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomerConfiguration());
+        modelBuilder.ApplyConfiguration(new SellerConfiguration());
+        modelBuilder.ApplyConfiguration(new CartConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderItemsConfiguration());
+        modelBuilder.ApplyConfiguration(new CategoryConfiguration());
+        modelBuilder.ApplyConfiguration(new ProductConfiguration());
         modelBuilder.HasDefaultSchema(Schemas.Default);
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        // When should you publish domain events?
-        //
-        // 1. BEFORE calling SaveChangesAsync
-        //     - domain events are part of the same transaction
-        //     - immediate consistency
-        // 2. AFTER calling SaveChangesAsync
-        //     - domain events are a separate transaction
-        //     - eventual consistency
-        //     - handlers can fail
+        IReadOnlyCollection<IDomainEvent> domainEvents = ExtractDomainEvents();
 
-        List<IDomainEvent> domainEvents = ExtractDomainEvents();
         int result = await base.SaveChangesAsync(cancellationToken);
 
-        await PublishDomainEventsAsync(domainEvents);
+        await domainEventsDispatcher.DispatchAsync(domainEvents, cancellationToken);
 
         return result;
     }
 
-    private async Task PublishDomainEventsAsync(IEnumerable<IDomainEvent> domainEvents)
+    private IReadOnlyCollection<IDomainEvent> ExtractDomainEvents()
     {
-        await domainEventsDispatcher.DispatchAsync(domainEvents);
-    }
-
-    private List<IDomainEvent> ExtractDomainEvents()
-    {
-        var domainEvents = ChangeTracker
-            .Entries<Entity>()
+        var entitiesWithEvents = ChangeTracker
+            .Entries<IHasDomainEvents>()
             .Select(entry => entry.Entity)
-            .SelectMany(entity =>
-            {
-                List<IDomainEvent> domainEvents = entity.DomainEvents;
-
-                entity.ClearDomainEvents();
-
-                return domainEvents;
-            })
+            .Where(entity => entity.DomainEvents.Count > 0)
             .ToList();
+
+        IReadOnlyCollection<IDomainEvent> domainEvents = entitiesWithEvents
+            .SelectMany(entity => entity.DomainEvents)
+            .ToList();
+
+        foreach (IHasDomainEvents entity in entitiesWithEvents)
+        {
+            entity.ClearDomainEvents();
+        }
+
         return domainEvents;
     }
 }
